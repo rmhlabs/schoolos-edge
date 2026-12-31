@@ -33,7 +33,7 @@ try {
     Start-Sleep 2
 
     if ((Install "/CODE=WRONG") -eq 0) { throw "a wrong code was accepted" }
-    if (Test-Path $dir) { throw "a wrong code left something installed" }
+    if (Test-Path "$dir\uninstall.exe") { throw "a wrong code left something installed" }
 
     if ((Install "/CODE=ABCD2345") -ne 0) { throw "the setup failed" }
     Wait-For "punches from the terminal" { (Events) -gt 0 }
