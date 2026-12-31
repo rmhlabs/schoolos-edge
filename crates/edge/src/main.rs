@@ -88,7 +88,7 @@ async fn run(cli: Cli) -> Result<i32, String> {
             schoolos_edge::daemon_entry().await.map(|_| 0)
         }
         Commands::Service { action } => service_command(action).await,
-        Commands::Status => status(),
+        Commands::Status => status().await,
         Commands::Discover { timeout } => discover(timeout).await,
         Commands::Version => {
             println!("schoolos-edge {VERSION} ({})", update_target());
@@ -144,7 +144,7 @@ async fn service_command(action: ServiceAction) -> Result<i32, String> {
 }
 
 /// `status` — local facts only; no cloud call.
-fn status() -> Result<i32, String> {
+async fn status() -> Result<i32, String> {
     let state = StateDir::open().map_err(|e| e.to_string())?;
     match state.identity().map_err(|e| e.to_string())? {
         Some(id) => {
@@ -179,9 +179,7 @@ fn status() -> Result<i32, String> {
         None => println!("config:  none yet"),
     }
     let buffer = schoolos_edge::buffer::Buffer::open(&state.buffer_path()).map_err(|e| e.to_string())?;
-    let stats = tokio::runtime::Handle::current()
-        .block_on(buffer.stats())
-        .map_err(|e| e.to_string())?;
+    let stats = buffer.stats().await.map_err(|e| e.to_string())?;
     println!("buffer:  {} events pending", stats.events);
     if let Some(pending) = state.pending_update().map_err(|e| e.to_string())? {
         println!("update:  v{} pending verification", pending.version);
