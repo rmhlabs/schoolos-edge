@@ -130,6 +130,24 @@ impl StateDir {
         }
     }
 
+    /// Forget what belonged to the previous pairing: its devices, and the
+    /// punches waiting for them. The terminals still have those, and the new
+    /// pairing reads them again.
+    pub fn forget_devices(&self) -> Result<(), StateError> {
+        remove_if_exists(&self.config_path())?;
+        for name in ["buffer.db", "buffer.db-wal", "buffer.db-shm"] {
+            remove_if_exists(&self.root.join(name))?;
+        }
+        for entry in fs::read_dir(&self.root)? {
+            let path = entry?.path();
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            if name.starts_with("caps-") && name.ends_with(".json") {
+                remove_if_exists(&path)?;
+            }
+        }
+        Ok(())
+    }
+
     // -- identity / config --------------------------------------------------
 
     pub fn write_identity(&self, identity: &Identity) -> Result<(), StateError> {
@@ -236,4 +254,29 @@ pub fn default_dir() -> Result<PathBuf, StateError> {
 
     #[allow(unreachable_code)]
     Err(StateError::NoHome)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn another_pairing_forgets_the_terminals_of_the_one_before() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = StateDir::open_at(dir.path().to_path_buf()).unwrap();
+        fs::write(state.config_path(), "{}").unwrap();
+        fs::write(state.caps_path("gate"), "{}").unwrap();
+        let buffer = crate::buffer::Buffer::open(&state.buffer_path()).unwrap();
+        buffer.set_read_cursor("gate", 42).await.unwrap();
+        drop(buffer);
+        state.write_token("soe_1").unwrap();
+
+        state.forget_devices().unwrap();
+
+        assert!(state.config().unwrap().is_none());
+        assert!(!state.caps_path("gate").exists());
+        let buffer = crate::buffer::Buffer::open(&state.buffer_path()).unwrap();
+        assert_eq!(buffer.read_cursor("gate").await.unwrap(), 0);
+        assert_eq!(state.token().unwrap().as_deref(), Some("soe_1"));
+    }
 }

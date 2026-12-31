@@ -15,7 +15,7 @@ use clap::{Parser, Subcommand};
 use edge_protocol::PairRequest;
 
 use schoolos_edge::VERSION;
-use schoolos_edge::cloud::Cloud;
+use schoolos_edge::cloud::{Cloud, CloudError};
 use schoolos_edge::discovery;
 use schoolos_edge::machine;
 use schoolos_edge::service;
@@ -103,28 +103,58 @@ fn update_target() -> String {
 
 /// `pair <code>` — talk to the cloud once, store the token and identity.
 async fn pair(code: &str, cloud_base: &str) -> Result<i32, String> {
+    // Before the cloud is asked: it accepts a code only once.
     let state = StateDir::open().map_err(|e| e.to_string())?;
     let cloud = Cloud::new(cloud_base, None);
     let request = PairRequest {
         code: code.to_string(),
         machine: machine::machine_info(),
     };
-    let response = cloud.pair(&request).await.map_err(|e| format!("pairing failed: {e}"))?;
-    state.write_token(&response.token).map_err(|e| e.to_string())?;
+    let response = cloud
+        .pair(&request)
+        .await
+        .map_err(|e| pairing_problem(&e, cloud.base()))?;
+
+    // A running service keeps the pairing it started with.
+    let running = service::is_running();
+    if running {
+        service::stop().map_err(|e| e.to_string())?;
+    }
+    let previous = state.identity().ok().flatten();
+    if previous.is_some_and(|previous| previous.edge_id != response.edge_id) {
+        state.forget_devices().map_err(|e| e.to_string())?;
+    }
     state
         .write_identity(&schoolos_edge::state::Identity {
-            edge_id: response.edge_id.clone(),
-            cloud_base: cloud_base.trim_end_matches('/').to_string(),
+            edge_id: response.edge_id,
+            cloud_base: cloud.base().to_string(),
             tenant_name: response.tenant_name.clone(),
             campus_name: response.campus_name.clone(),
         })
         .map_err(|e| e.to_string())?;
-    println!(
-        "Paired as {} — {} / {}.",
-        response.edge_id, response.tenant_name, response.campus_name
-    );
-    println!("Start with `schoolos-edge run` (or `service install` + `start`).");
+    state.write_token(&response.token).map_err(|e| e.to_string())?;
+    if running {
+        service::start().map_err(|e| e.to_string())?;
+    }
+
+    println!("Connected to {}, {}.", response.tenant_name, response.campus_name);
+    if !running {
+        println!("Start with `schoolos-edge run` (or `service install` + `service start`).");
+    }
     Ok(0)
+}
+
+/// Why pairing failed, for the person who typed the code.
+fn pairing_problem(e: &CloudError, cloud: &str) -> String {
+    match e {
+        CloudError::Http(404 | 422, _) => {
+            "SchoolOS doesn't know this code. A code works once, for 15 minutes. Make a new one in SchoolOS.".into()
+        }
+        CloudError::Transport(_) => format!("Can't reach {cloud}. Check the internet connection and the address."),
+        CloudError::Http(429, _) => "Too many tries. Wait a minute, then try again.".into(),
+        CloudError::Http(status, _) => format!("{cloud} answered with an error ({status}). Try again later."),
+        CloudError::Decode(_) => format!("{cloud} isn't SchoolOS. Check the address."),
+    }
 }
 
 async fn service_command(action: ServiceAction) -> Result<i32, String> {

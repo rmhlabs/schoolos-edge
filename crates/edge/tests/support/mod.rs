@@ -90,6 +90,29 @@ pub struct MockIsapi {
     _task: JoinHandle<()>,
 }
 
+/// A `DeviceConfig` pointing at a mock terminal.
+pub fn device_config(id: &str, terminal: SocketAddr) -> edge_protocol::DeviceConfig {
+    edge_protocol::DeviceConfig {
+        id: id.into(),
+        name: "Mock terminal".into(),
+        driver: edge_protocol::DriverKind::HikvisionIsapi,
+        host: terminal.ip().to_string(),
+        port: terminal.port(),
+        https: false,
+        username: Some(USERNAME.into()),
+        password: Some(PASSWORD.into()),
+        timezone: "Asia/Karachi".into(),
+        event_cursor: None,
+        quirks: edge_protocol::Quirks {
+            serial_search_only: true,
+            lan_push: true,
+            ..Default::default()
+        },
+        options: Value::Null,
+        enabled: true,
+    }
+}
+
 impl MockIsapi {
     /// Bind and serve; digest auth on every request.
     pub async fn start() -> Self {
@@ -114,25 +137,7 @@ impl MockIsapi {
 
     /// A `DeviceConfig` pointing at this terminal.
     pub fn device_config(&self, id: &str) -> edge_protocol::DeviceConfig {
-        edge_protocol::DeviceConfig {
-            id: id.into(),
-            name: "Mock terminal".into(),
-            driver: edge_protocol::DriverKind::HikvisionIsapi,
-            host: "127.0.0.1".into(),
-            port: self.addr.port(),
-            https: false,
-            username: Some(USERNAME.into()),
-            password: Some(PASSWORD.into()),
-            timezone: "Asia/Karachi".into(),
-            event_cursor: None,
-            quirks: edge_protocol::Quirks {
-                serial_search_only: true,
-                lan_push: true,
-                ..Default::default()
-            },
-            options: Value::Null,
-            enabled: true,
-        }
+        device_config(id, self.addr)
     }
 
     /// Queue an access event row (major 5 / minor 38 by default).
@@ -396,6 +401,8 @@ pub struct CloudState {
     /// Commands the next sync hands out.
     pub commands: Vec<edge_protocol::Command>,
     pub config: Option<edge_protocol::EdgeConfig>,
+    /// Terminals the school removed: their events are refused.
+    pub removed_devices: Vec<String>,
 }
 
 pub struct MockCloud {
@@ -407,6 +414,10 @@ pub struct MockCloud {
 
 impl MockCloud {
     pub async fn start() -> Self {
+        Self::start_on("127.0.0.1:0").await
+    }
+
+    pub async fn start_on(bind: &str) -> Self {
         let state = Arc::new(Mutex::new(CloudState::default()));
         let app = Router::new()
             .route("/api/v1/edge/pair", axum::routing::post(cloud_pair))
@@ -421,7 +432,7 @@ impl MockCloud {
                 axum::routing::get(|| async { StatusCode::NO_CONTENT }),
             )
             .with_state(state.clone());
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let listener = TcpListener::bind(bind).await.unwrap();
         let addr = listener.local_addr().unwrap();
         let task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
@@ -437,6 +448,9 @@ impl MockCloud {
 
 pub const EDGE_TOKEN: &str = "soe_test_token";
 
+/// The mock cloud knows every pairing code but this one.
+pub const UNKNOWN_CODE: &str = "WRONG";
+
 fn bad_auth(headers: &HeaderMap) -> bool {
     !headers
         .get("authorization")
@@ -445,8 +459,11 @@ fn bad_auth(headers: &HeaderMap) -> bool {
         .unwrap_or(false)
 }
 
-async fn cloud_pair(State(state): State<Arc<Mutex<CloudState>>>, Json(_body): Json<Value>) -> Response {
+async fn cloud_pair(State(state): State<Arc<Mutex<CloudState>>>, Json(body): Json<Value>) -> Response {
     state.lock().unwrap().pair_calls += 1;
+    if body["code"] == UNKNOWN_CODE {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     Json(json!({
         "edge_id": "edge_01",
         "token": EDGE_TOKEN,
@@ -495,6 +512,9 @@ async fn cloud_events(
 ) -> Response {
     if bad_auth(&headers) {
         return StatusCode::UNAUTHORIZED.into_response();
+    }
+    if state.lock().unwrap().removed_devices.contains(&batch.device_id) {
+        return StatusCode::NOT_FOUND.into_response();
     }
     let accepted = batch.events.len() as u32;
     let cursor = batch.events.iter().map(|e| e.serial).max();
