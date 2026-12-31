@@ -1,0 +1,65 @@
+[package]
+name = "schoolos-edge"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "SchoolOS Edge: the on-LAN connector between a school's terminals and the SchoolOS cloud."
+
+# The library carries everything; the binary is a thin CLI shim.
+[lib]
+name = "schoolos_edge"
+
+[[bin]]
+name = "schoolos-edge"
+path = "src/main.rs"
+
+[dependencies]
+edge-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tokio = { workspace = true, features = [
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "signal",
+    "sync",
+    "time",
+    "fs",
+    "process",
+] }
+async-trait = "0.1"
+clap = { version = "4.5", features = ["derive", "env"] }
+reqwest = { version = "0.13", default-features = false, features = [
+    "rustls",
+    "json",
+    "stream",
+    "charset",
+    "query",
+    "multipart",
+] }
+axum = { version = "0.8", features = ["multipart"] }
+bytes = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+jiff = "1"
+quick-xml = "0.42"
+md-5 = "0.11"
+sha2.workspace = true
+hex.workspace = true
+base64 = "0.22"
+ed25519-dalek = "2"
+self-replace = "1"
+if-addrs = "0.13"
+hostname = "0.4"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "std"] }
+tracing-appender = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-service = "0.8"
+
+[dev-dependencies]
+tempfile = "3"

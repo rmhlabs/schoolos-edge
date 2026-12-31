@@ -1,0 +1,528 @@
+{
+ "time": {
+  "status": 200,
+  "details": {
+   "timeMode": "NTP",
+   "timeZone": "CST-5:00:00",
+   "localTime": "2026-12-07T09:57:55+05:00",
+   "@attributes": {
+    "version": "2.0"
+   },
+   "isSummerTime": "false"
+  },
+  "endpoint": "/ISAPI/System/time",
+  "supported": true
+ },
+ "cards": {
+  "status": 200,
+  "details": {
+   "CardInfo": {
+    "cardNo": {
+     "@max": 20,
+     "@min": 1
+    },
+    "addCard": "true,false",
+    "cardType": {
+     "@opt": "normalCard,patrolCard,hijackCard,superCard,dismissingCard"
+    },
+    "employeeNo": {
+     "@max": 32,
+     "@min": 1
+    },
+    "maxRecordNum": 3000,
+    "CardInfoDelCond": {
+     "CardNoList": {
+      "cardNo": {
+       "@max": 20,
+       "@min": 1
+      },
+      "maxSize": 50
+     },
+     "EmployeeNoList": {
+      "maxSize": 50,
+      "employeeNo": {
+       "@max": 32,
+       "@min": 1
+      }
+     }
+    },
+    "supportFunction": {
+     "@opt": "post,delete,put,get,setUp"
+    },
+    "CardInfoSearchCond": {
+     "searchID": {
+      "@max": 32,
+      "@min": 1
+     },
+     "CardNoList": {
+      "cardNo": {
+       "@max": 20,
+       "@min": 1
+      },
+      "maxSize": 50
+     },
+     "maxResults": {
+      "@max": 30,
+      "@min": 1
+     },
+     "EmployeeNoList": {
+      "maxSize": 50,
+      "employeeNo": {
+       "@max": 32,
+       "@min": 1
+      }
+     }
+    }
+   }
+  },
+  "endpoint": "/ISAPI/AccessControl/CardInfo/capabilities",
+  "supported": true
+ },
+ "users": {
+  "status": 200,
+  "details": {
+   "UserInfo": {
+    "name": {
+     "@max": 128,
+     "@min": 0
+    },
+    "Valid": {
+     "enable": "true,false",
+     "endTime": {
+      "@max": 32,
+      "@min": 1
+     },
+     "timeType": {
+      "@opt": "local,UTC"
+     },
+     "beginTime": {
+      "@max": 32,
+      "@min": 1
+     }
+    },
+    "addUser": "true,false",
+    "password": {
+     "@max": 8,
+     "@min": 0
+    },
+    "userType": {
+     "@opt": "normal,visitor,blackList"
+    },
+    "RightPlan": {
+     "doorNo": {
+      "@max": 1,
+      "@min": 1
+     },
+     "maxSize": 1,
+     "planTemplateNo": {
+      "@max": 64,
+      "@min": 1
+     },
+     "maxPlanTemplate": 4
+    },
+    "doorRight": {
+     "@max": 1,
+     "@min": 1
+    },
+    "employeeNo": {
+     "@max": 32,
+     "@min": 1
+    },
+    "belongGroup": {
+     "@max": 32,
+     "@min": 1
+    },
+    "localUIRight": "true,false",
+    "maxRecordNum": 3000,
+    "openDoorTime": {
+     "@max": 255,
+     "@min": 0
+    },
+    "maxBelongGroup": 32,
+    "userVerifyMode": {
+     "@opt": "fpOrCard,card,fp,cardAndPw,fpAndCard,fpAndPw,fpAndCardAndPw,cardOrFpOrPw"
+    },
+    "UserInfoDelCond": {
+     "EmployeeNoList": {
+      "maxSize": 50,
+      "employeeNo": {
+       "@max": 32,
+       "@min": 1
+      }
+     }
+    },
+    "maxOpenDoorTime": {
+     "@max": 255,
+     "@min": 0
+    },
+    "supportFunction": {
+     "@opt": "post,delete,put,get,setUp"
+    },
+    "closeDelayEnabled": "true,false",
+    "UserInfoSearchCond": {
+     "searchID": {
+      "@max": 32,
+      "@min": 1
+     },
+     "maxResults": {
+      "@max": 10,
+      "@min": 1
+     },
+     "EmployeeNoList": {
+      "maxSize": 50,
+      "employeeNo": {
+       "@max": 32,
+       "@min": 1
+      }
+     }
+    },
+    "purePwdVerifyEnable": true
+   }
+  },
+  "endpoint": "/ISAPI/AccessControl/UserInfo/capabilities",
+  "supported": true
+ },
+ "events": {
+  "status": 200,
+  "details": {
+   "AcsEvent": {
+    "InfoList": {
+     "time": {
+      "@max": 25,
+      "@min": 1
+     },
+     "cardNo": {
+      "@max": 20,
+      "@min": 1
+     },
+     "doorNo": {
+      "@max": 1,
+      "@min": 1
+     },
+     "MACAddr": {
+      "@max": 6,
+      "@min": 1
+     },
+     "maxSize": 10,
+     "netUser": {
+      "@max": 16,
+      "@min": 1
+     },
+     "cardType": {
+      "@opt": "1,2,3,4,5,6,7,8"
+     },
+     "deviceNo": {
+      "@max": 2,
+      "@min": 1
+     },
+     "serialNo": {
+      "@max": 3000000000,
+      "@min": 1
+     },
+     "userType": {
+      "@opt": "normal,visitor,blackList,administrators"
+     },
+     "verifyNo": {
+      "@max": 0,
+      "@min": 0
+     },
+     "alarmOutNo": {
+      "@max": 1,
+      "@min": 1
+     },
+     "statusValue": {
+      "@max": 255,
+      "@min": 0
+     },
+     "cardReaderNo": {
+      "@max": 2,
+      "@min": 1
+     },
+     "caseSensorNo": {
+      "@max": 1,
+      "@min": 1
+     },
+     "reportChannel": {
+      "@opt": "1,2"
+     },
+     "cardReaderKind": {
+      "@opt": "1,4"
+     },
+     "remoteHostAddr": {
+      "@max": 20,
+      "@min": 7
+     },
+     "attendanceStatus": {
+      "@opt": "undefined,checkIn,checkOut,breakOut,breakIn,overtimeIn,overtimeOut"
+     },
+     "currentVerifyMode": {
+      "@opt": "cardAndPw,card,cardOrPw,fp,fpAndPw,fpOrCard,fpAndCard,fpAndCardAndPw,employeeNoAndPw,fpOrPw,employeeNoAndFp,employeeNoAndFpAndPw,cardOrFpOrPw"
+     }
+    },
+    "AcsEventCond": {
+     "major": {
+      "@opt": "0,1,2,3,5"
+     },
+     "cardNo": {
+      "@max": 20,
+      "@min": 1
+     },
+     "endTime": {
+      "@max": 25,
+      "@min": 1
+     },
+     "searchID": {
+      "@max": 20,
+      "@min": 1
+     },
+     "startTime": {
+      "@max": 25,
+      "@min": 1
+     },
+     "maxResults": {
+      "@max": 10,
+      "@min": 1
+     },
+     "minorAlarm": {
+      "@opt": "1028,1029,1034,1030,1031,1032,1033,1039,1040,1035,1036,1090"
+     },
+     "minorEvent": {
+      "@opt": "1,9,6,7,8,19,20,21,22,23,24,25,26,27,28,29,30,31,32,38,39,49,119,151,152,153,154,155,162,164,168,169,170,171,172,173,174,175,176,177,178,181"
+     },
+     "endSerialNo": {
+      "@max": 3000000000,
+      "@min": 1
+     },
+     "beginSerialNo": {
+      "@max": 3000000000,
+      "@min": 1
+     },
+     "eventAttribute": {
+      "@opt": "attendance,other"
+     },
+     "minorException": {
+      "@opt": "39,1024,1031,1039,1040,1064,1065"
+     },
+     "minorOperation": {
+      "@opt": "80,81,90,112,113,121,122,123,126,134,135,1024,1025,1026,1027,1028,1029,1030,1031,1034,1036,1038,1039,1049,1050,1055,1056,1057,1058"
+     },
+     "employeeNoString": {
+      "@max": 8,
+      "@min": 1
+     },
+     "searchResultPosition": {
+      "@max": 100000,
+      "@min": 0
+     }
+    }
+   }
+  },
+  "endpoint": "/ISAPI/AccessControl/AcsEvent/capabilities",
+  "supported": true
+ },
+ "fingerprints": {
+  "status": 200,
+  "details": {
+   "FingerPrintCfg": {
+    "StatusList": {
+     "id": {
+      "@max": 1,
+      "@min": 1
+     },
+     "errorMsg": {
+      "@max": "32",
+      "@min": "0"
+     },
+     "cardReaderRecvStatus": {
+      "@opt": "0,1,2,3,4,5,6,7,8"
+     }
+    },
+    "employeeNo": {
+     "@max": 32,
+     "@min": 1
+    },
+    "fingerType": {
+     "@opt": "normalFP,hijackFP,patrolFP,superFP,dismissingFP"
+    },
+    "totalStatus": {
+     "@opt": "0,1"
+    },
+    "fingerPrintID": {
+     "@max": 10,
+     "@min": 1
+    },
+    "isSupportSetUp": true,
+    "enableCardReader": {
+     "@max": 2,
+     "@min": 1
+    }
+   }
+  },
+  "endpoint": "/ISAPI/AccessControl/FingerPrintCfg/capabilities",
+  "supported": true
+ },
+ "notifications": {
+  "status": null,
+  "details": [],
+  "endpoint": null,
+  "supported": false
+ },
+ "access_control": {
+  "status": 200,
+  "details": {
+   "@attributes": {
+    "version": "2.0"
+   },
+   "FactoryReset": {
+    "mode": {
+     "@attributes": {
+      "opt": "full,basic"
+     }
+    },
+    "isSupportFactoryReset": "true"
+   },
+   "EmployeeNoInfo": {
+    "employeeNo": {
+     "@attributes": {
+      "max": "32",
+      "min": "1"
+     }
+    },
+    "characterType": {
+     "@attributes": {
+      "opt": "any"
+     }
+    },
+    "isSupportCompress": "true"
+   },
+   "isSupportAcsCfg": "true",
+   "isSupportNFCCfg": "true",
+   "isSupportDoorCfg": "true",
+   "isSupportAcsEvent": "true",
+   "isSupportCardInfo": "true",
+   "isSupportUserInfo": "true",
+   "isSupportRFCardCfg": "true",
+   "isSupportDeployInfo": "true",
+   "isSupportWiegandCfg": "true",
+   "isSupportModuleStatus": "true",
+   "isSupportAcsWorkStatus": "true",
+   "isSupportCardReaderCfg": "true",
+   "isSupportClearPlansCfg": "true",
+   "isSupportCardReaderPlan": "true",
+   "isSupportDoorStatusPlan": "true",
+   "isSupportFingerPrintCfg": "true",
+   "isSupportCaptureCardInfo": "true",
+   "isSupportSoftwareVersion": "true",
+   "isSupportAcsEventTotalNum": "true",
+   "isSupportFingerPrintDelete": "true",
+   "isSupportRemoteControlDoor": "true",
+   "isSupportVerifyWeekPlanCfg": "true",
+   "isSupportCPUCardReadModeCfg": "true",
+   "isSupportCaptureFingerPrint": "true",
+   "isSupportRemoteControlPWCfg": "true",
+   "isSupportVerifyPlanTemplate": "true",
+   "isSupportEventCardLinkageCfg": "true",
+   "isSupportCardRightWeekPlanCfg": "true",
+   "isSupportEventOptimizationCfg": "true",
+   "isSupportRemoteControlPWCheck": "true",
+   "isSupportUserInfoDetailDelete": "true",
+   "isSupportVerifyHolidayPlanCfg": "true",
+   "isSupportDoorStatusWeekPlanCfg": "true",
+   "isSupportUserRightPlanTemplate": "true",
+   "isSupportVerifyHolidayGroupCfg": "true",
+   "isSupportDoorStatusPlanTemplate": "true",
+   "isSupportCardRightHolidayPlanCfg": "true",
+   "isSupportClearEventCardLinkageCfg": "true",
+   "isSupportDoorStatusHolidayPlanCfg": "true",
+   "isSupportUserRightHolidayGroupCfg": "true",
+   "isSupportDoorStatusHolidayGroupCfg": "true"
+  },
+  "endpoint": "/ISAPI/AccessControl/capabilities",
+  "supported": true
+ },
+ "notification_hosts": {
+  "status": 200,
+  "details": {
+   "portNo": {
+    "@attributes": {
+     "max": "65535",
+     "min": "1024"
+    }
+   },
+   "urlLen": {
+    "@attributes": {
+     "max": "128"
+    }
+   },
+   "ipAddress": {
+    "@attributes": {
+     "opt": "ipv4"
+    }
+   },
+   "hostNumber": "2",
+   "@attributes": {
+    "version": "2.0"
+   },
+   "protocolType": {
+    "@attributes": {
+     "opt": "HTTP,EHome"
+    }
+   },
+   "SubscribeEventCap": {
+    "EventList": {
+     "Event": {
+      "type": "AccessControllerEvent",
+      "minorAlarm": {
+       "@attributes": {
+        "opt": "1028,1029,1034,1030,1031,1032,1033,1039,1040,1035,1036,1090"
+       }
+      },
+      "minorEvent": {
+       "@attributes": {
+        "opt": "1,9,6,7,8,19,20,21,22,23,24,25,26,27,28,29,30,31,32,38,39,49,119,151,152,153,154,155,162,164,168,169,170,171,172,173,174,175,176,177,178,181"
+       }
+      },
+      "minorException": {
+       "@attributes": {
+        "opt": "39,1024,1031,1039,1040,1064,1065"
+       }
+      },
+      "minorOperation": {
+       "@attributes": {
+        "opt": "80,81,90,112,113,121,122,123,126,134,135,1024,1025,1026,1027,1028,1029,1030,1031,1034,1036,1038,1039,1049,1050,1055,1056,1057,1058"
+       }
+      }
+     }
+    },
+    "eventMode": {
+     "@attributes": {
+      "opt": "list"
+     }
+    },
+    "heartbeat": {
+     "@attributes": {
+      "max": "100",
+      "min": "5"
+     }
+    },
+    "channelMode": {
+     "@attributes": {
+      "opt": "all"
+     }
+    }
+   },
+   "parameterFormatType": {
+    "@attributes": {
+     "opt": "XML,querystring,JSON"
+    }
+   },
+   "addressingFormatType": {
+    "@attributes": {
+     "opt": "ipaddress"
+    }
+   }
+  },
+  "endpoint": "/ISAPI/Event/notification/httpHosts/capabilities",
+  "supported": true
+ }
+}

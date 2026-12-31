@@ -1,0 +1,54 @@
+name: Release
+
+# Builds a draft release. `scripts/sign-release.sh <tag>` signs and publishes it.
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            suffix: linux-x86_64
+            binary: schoolos-edge
+          - os: windows-latest
+            suffix: windows-x86_64.exe
+            binary: schoolos-edge.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p schoolos-edge
+        env:
+          # The Windows binary must not need the Visual C++ runtime installed.
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
+      - name: Check the version matches the tag
+        shell: bash
+        run: test "$(target/release/${{ matrix.binary }} version | cut -d' ' -f2)" = "${GITHUB_REF_NAME#v}"
+      - shell: bash
+        run: |
+          mkdir dist
+          cp "target/release/${{ matrix.binary }}" "dist/schoolos-edge-${{ matrix.suffix }}"
+          cd dist && shasum -a 256 "schoolos-edge-${{ matrix.suffix }}" > "schoolos-edge-${{ matrix.suffix }}.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.suffix }}
+          path: dist/*
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" --draft --title "SchoolOS Edge ${GITHUB_REF_NAME#v}" --generate-notes dist/* packaging/install.ps1
+        env:
+          GH_TOKEN: ${{ github.token }}

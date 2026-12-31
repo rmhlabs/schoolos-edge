@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+
+  windows-service:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p schoolos-edge
+      # A made-up pairing against a port nothing listens on: the service must
+      # install, stay up while the cloud is unreachable, log, and uninstall.
+      - name: Install, run and remove the service
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $state = "$env:ProgramData\SchoolOS Edge"
+          New-Item -ItemType Directory -Force $state | Out-Null
+          Set-Content "$state\token" "smoke-test" -NoNewline -Encoding ascii
+          Set-Content "$state\identity.json" '{"edge_id":"smoke","cloud_base":"http://127.0.0.1:9","tenant_name":"Test","campus_name":"Test"}' -Encoding ascii
+          ./packaging/install.ps1 -Source "$PWD\target\release\schoolos-edge.exe"
+          Start-Sleep -Seconds 15
+          if ((Get-Service SchoolOSEdge).Status -ne "Running") { throw "the service is not running" }
+          if (-not (Get-ChildItem "$state\logs" | Where-Object Length -gt 0)) { throw "the service wrote no log" }
+          $recovery = sc.exe qfailure SchoolOSEdge | Out-String
+          if ($recovery -notmatch "RESTART") { throw "no restart on failure: $recovery" }
+          $access = icacls $state | Out-String
+          if ($access -match "Users") { throw "ordinary users can read the state: $access" }
+          Stop-Service SchoolOSEdge
+          & "$env:ProgramFiles\SchoolOS Edge\schoolos-edge.exe" service uninstall
+          if ($LASTEXITCODE -ne 0) { throw "uninstall failed" }
