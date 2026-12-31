@@ -53,7 +53,7 @@ BrandingText "SchoolOS"
 !define MUI_UNICON "schoolos.ico"
 !define MUI_ABORTWARNING
 !define MUI_INSTFILESPAGE_FINISHHEADER_TEXT "SchoolOS Edge is running"
-!define MUI_INSTFILESPAGE_FINISHHEADER_SUBTEXT "It starts with Windows and works in the background."
+!define MUI_INSTFILESPAGE_FINISHHEADER_SUBTEXT "Next, add the attendance terminal in SchoolOS HR. Keep this PC on during school hours."
 
 Page custom ConnectPage ConnectPageLeave
 !insertmacro MUI_PAGE_INSTFILES
@@ -196,6 +196,7 @@ Section "Install"
   ${EndIf}
 
   SetOutPath $INSTDIR
+  SetOverwrite try
   ClearErrors
   File "/oname=${PROGRAM}" "${EXE}"
   ${If} ${Errors}
@@ -229,8 +230,6 @@ Section "Install"
   WriteRegDWORD HKLM "${UNINSTALL_KEY}" "NoRepair" 1
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   WriteRegDWORD HKLM "${UNINSTALL_KEY}" "EstimatedSize" $0
-
-  DetailPrint "Next, add the attendance terminal in SchoolOS HR. Keep this PC on during school hours."
 SectionEnd
 
 Function un.onInit
