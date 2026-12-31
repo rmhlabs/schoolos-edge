@@ -21,6 +21,9 @@ placeholders.
    powershell -ExecutionPolicy Bypass -File install.ps1 -Code <PAIRING CODE>
    ```
 
+Edge pairs with `https://api.schoolos.pk`. If your SchoolOS is on another
+address, add `-Cloud https://api.<its domain>`.
+
 The program is not yet signed for Windows, so the browser or SmartScreen may
 warn about the download. Compare `Get-FileHash` with the `.sha256` file in the
 release if in doubt.
