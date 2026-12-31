@@ -32,7 +32,7 @@ jobs:
         run: |
           mkdir dist
           cp "target/release/${{ matrix.binary }}" "dist/schoolos-edge-${{ matrix.suffix }}"
-          cd dist && shasum -a 256 "schoolos-edge-${{ matrix.suffix }}" > "schoolos-edge-${{ matrix.suffix }}.sha256"
+          cd dist && sha256sum "schoolos-edge-${{ matrix.suffix }}" > "schoolos-edge-${{ matrix.suffix }}.sha256"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.suffix }}
