@@ -136,11 +136,22 @@ If the new binary doesn't complete a successful sync within 10 minutes of
 starting, the watchdog restores `previous`, restarts, and reports
 `rolled_back_from` on the next sync.
 
-**Releasing.** Set the version in `crates/edge/Cargo.toml`, push a `v<version>`
-tag, and wait for the draft release. Then, on the machine that holds the release
-key, run `scripts/sign-release.sh v<version>`. It signs the SHA-256 digest of
-each binary, attaches the signatures and `releases.json`, and publishes. The
-private key is never stored in this repository or in CI.
+**Releasing.** Set the version in `crates/edge/Cargo.toml` and push a
+`v<version>` tag. The release workflow builds a draft, then waits for an approval
+of the `release` environment on its run page. Once approved it signs the SHA-256
+digest of each binary, attaches the signatures and `releases.json`, and
+publishes.
+
+The private key is the `EDGE_RELEASE_KEY` secret of that environment, which only
+`v*` tags can use. It is never stored in this repository. To set it:
+
+```sh
+gh secret set EDGE_RELEASE_KEY --env release --repo rmhlabs/schoolos-edge < ~/.schoolos-edge/release-key.pem
+```
+
+GitHub does not give a secret back, so keep a copy of the key somewhere safe:
+without it, an installed Edge accepts no more updates. If GitHub cannot sign, run
+`scripts/sign-release.sh v<version>` on a machine that holds the key.
 
 ## Devices
 

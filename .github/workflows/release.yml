@@ -1,6 +1,7 @@
 name: Release
 
-# Builds a draft release. `scripts/sign-release.sh <tag>` signs and publishes it.
+# Builds a draft release, then signs and publishes it once someone approves the
+# `release` environment, which holds the signing key.
 on:
   push:
     tags: ["v*"]
@@ -56,3 +57,16 @@ jobs:
       - run: gh release create "$GITHUB_REF_NAME" --draft --title "SchoolOS Edge ${GITHUB_REF_NAME#v}" --generate-notes dist/* packaging/install.ps1
         env:
           GH_TOKEN: ${{ github.token }}
+
+  publish:
+    needs: draft
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/sign-release.sh "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EDGE_RELEASE_KEY_PEM: ${{ secrets.EDGE_RELEASE_KEY }}
