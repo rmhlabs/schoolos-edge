@@ -11,26 +11,35 @@ placeholders.
 
 ## Install on Windows
 
-1. In SchoolOS, add an Edge and copy its pairing code.
-2. Download `schoolos-edge-windows-x86_64.exe` and `install.ps1` from the
+1. In SchoolOS HR, open **Edges** under Devices, add this PC and note its
+   pairing code. A code works once, for 15 minutes.
+2. On the school's PC, download `schoolos-edge-setup.exe` from the
    [latest release](https://github.com/rmhlabs/schoolos-edge/releases/latest)
-   into one folder.
-3. In an Administrator PowerShell, in that folder:
+   and open it.
+3. Type the pairing code and press **Install**.
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File install.ps1 -Code <PAIRING CODE>
-   ```
-
-Edge pairs with `https://api.schoolos.pk`. If your SchoolOS is on another
-address, add `-Cloud https://api.<its domain>`.
+The setup connects to `https://api.schoolos.pk`. If your SchoolOS is on another
+address, change it on the same page to `https://api.<its domain>`.
 
 The program is not yet signed for Windows, so the browser or SmartScreen may
-warn about the download. Compare `Get-FileHash` with the `.sha256` file in the
-release if in doubt.
+warn about the download. Choose **More info**, then **Run anyway**.
 
-To remove it, run `schoolos-edge service uninstall` as Administrator from
-`C:\Program Files\SchoolOS Edge`, then delete that folder and
-`C:\ProgramData\SchoolOS Edge`.
+Opening a newer setup updates the program and keeps the connection. To remove
+it, use **Installed apps** in the Windows settings.
+
+### Without the window
+
+```powershell
+schoolos-edge-setup.exe /S /CODE=<PAIRING CODE> /CLOUD="https://api.schoolos.pk"
+```
+
+Its exit code is 0 when it worked. `install.ps1` in the release does the same
+from an Administrator PowerShell, with `schoolos-edge-windows-x86_64.exe` in the
+same folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1 -Code <PAIRING CODE>
+```
 
 ## Privacy
 
@@ -79,7 +88,8 @@ schoolos-edge pair <CODE> [--cloud https://api.schoolos.pk]
 ```
 
 This exchanges the code for a bearer token and edge identity. Pairing can be
-re-run; it replaces the token.
+re-run; it replaces the token, restarts a running service, and forgets the
+terminals and waiting punches when it is another Edge.
 
 ## Running
 
@@ -108,6 +118,11 @@ schoolos-edge service start|stop|uninstall
   Restart=always) and enables it.
 - **Windows:** registers a service via the `windows-service` crate
   (`cfg(windows)`); `service install` must run elevated.
+
+`packaging/setup.nsi` is the Windows setup, an [NSIS](https://nsis.sourceforge.io)
+script around these commands. To try it without a terminal or SchoolOS, run the
+`mock_terminal` and `mock_cloud` examples; `packaging/test-setup.ps1` does that in
+CI.
 
 ## Self-update & signing
 

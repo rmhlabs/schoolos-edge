@@ -191,6 +191,6 @@ fn truncate(body: &str, max: usize) -> String {
     if body.len() <= max {
         body.to_string()
     } else {
-        format!("{}…", &body[..max])
+        format!("{}…", &body[..body.floor_char_boundary(max)])
     }
 }

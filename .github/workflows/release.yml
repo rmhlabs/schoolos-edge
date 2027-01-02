@@ -33,6 +33,10 @@ jobs:
           mkdir dist
           cp "target/release/${{ matrix.binary }}" "dist/schoolos-edge-${{ matrix.suffix }}"
           cd dist && sha256sum "schoolos-edge-${{ matrix.suffix }}" > "schoolos-edge-${{ matrix.suffix }}.sha256"
+      - name: Build the Windows setup
+        if: runner.os == 'Windows'
+        run: |
+          ./packaging/build-setup.ps1 -Exe dist\schoolos-edge-windows-x86_64.exe -Out dist\schoolos-edge-setup.exe
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.suffix }}

@@ -239,15 +239,13 @@ pub async fn upload_once(shared: &Arc<Shared>) {
                     warn!(error = %e, "buffer trim failed");
                 }
             }
-            Err(e) => {
-                // The next tick retries; nothing was trimmed.
-                if !e.retryable() {
-                    warn!(error = %e, device = %device_id, "event upload rejected");
-                } else {
-                    tracing::debug!(error = %e, device = %device_id, "event upload deferred");
-                }
+            // The next tick retries; nothing was trimmed.
+            Err(e) if e.retryable() || e.is_auth_failure() => {
+                tracing::debug!(error = %e, device = %device_id, "event upload deferred");
                 break;
             }
+            // Only this terminal's: one the school removed must not hold up the others.
+            Err(e) => warn!(error = %e, device = %device_id, "event upload rejected"),
         }
     }
 }

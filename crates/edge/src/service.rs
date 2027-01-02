@@ -8,7 +8,7 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum ServiceError {
-    #[error("io: {0}")]
+    #[error("{0}")]
     Io(#[from] std::io::Error),
     #[error("{0}")]
     Other(String),
@@ -17,7 +17,11 @@ pub enum ServiceError {
 #[cfg(windows)]
 impl From<windows_service::Error> for ServiceError {
     fn from(e: windows_service::Error) -> Self {
-        ServiceError::Other(e.to_string())
+        match e {
+            // Its own text only says that a call failed, not why.
+            windows_service::Error::Winapi(io) => ServiceError::Io(io),
+            e => ServiceError::Other(e.to_string()),
+        }
     }
 }
 
@@ -142,6 +146,26 @@ pub fn stop() -> Result<(), ServiceError> {
     systemctl("stop")
 }
 
+/// Whether the service manager has Edge running.
+#[cfg(windows)]
+pub fn is_running() -> bool {
+    windows::is_running()
+}
+
+#[cfg(target_os = "linux")]
+pub fn is_running() -> bool {
+    std::path::Path::new(UNIT_PATH).exists()
+        && std::process::Command::new("systemctl")
+            .args(["is-active", "--quiet", "schoolos-edge"])
+            .status()
+            .is_ok_and(|status| status.success())
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
+pub fn is_running() -> bool {
+    false
+}
+
 /// Entry point when the Windows SCM launches us (`service run`).
 #[cfg(windows)]
 pub fn dispatch() -> Result<(), ServiceError> {
@@ -154,12 +178,12 @@ mod windows {
 
     use std::ffi::OsString;
     use std::sync::mpsc;
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
     use windows_service::service::{
-        ServiceAccess, ServiceAction, ServiceActionType, ServiceControl, ServiceControlAccept, ServiceErrorControl,
-        ServiceExitCode, ServiceFailureActions, ServiceFailureResetPeriod, ServiceInfo, ServiceStartType, ServiceState,
-        ServiceStatus, ServiceType,
+        Service, ServiceAccess, ServiceAction, ServiceActionType, ServiceControl, ServiceControlAccept,
+        ServiceErrorControl, ServiceExitCode, ServiceFailureActions, ServiceFailureResetPeriod, ServiceInfo,
+        ServiceStartType, ServiceState, ServiceStatus, ServiceType,
     };
     use windows_service::service_control_handler::{self, ServiceControlHandlerResult};
     use windows_service::service_dispatcher;
@@ -170,13 +194,33 @@ mod windows {
     const SERVICE_NAME: &str = "SchoolOSEdge";
     const SERVICE_DISPLAY: &str = "SchoolOS Edge";
 
+    const ERROR_SERVICE_DOES_NOT_EXIST: i32 = 1060;
+    const ERROR_SERVICE_ALREADY_RUNNING: i32 = 1056;
+
     fn manager(access: ServiceManagerAccess) -> Result<ServiceManager, ServiceError> {
         Ok(ServiceManager::local_computer(None::<&str>, access)?)
     }
 
+    fn is_os_error(e: &windows_service::Error, code: i32) -> bool {
+        matches!(e, windows_service::Error::Winapi(io) if io.raw_os_error() == Some(code))
+    }
+
+    /// The registered service, or `None` when it isn't installed.
+    fn registered(access: ServiceAccess) -> Result<Option<Service>, ServiceError> {
+        match manager(ServiceManagerAccess::CONNECT)?.open_service(SERVICE_NAME, access) {
+            Ok(service) => Ok(Some(service)),
+            Err(e) if is_os_error(&e, ERROR_SERVICE_DOES_NOT_EXIST) => Ok(None),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    fn installed(access: ServiceAccess) -> Result<Service, ServiceError> {
+        registered(access)?.ok_or_else(|| ServiceError::Other("the service isn't installed".into()))
+    }
+
+    /// Register the service, or bring an earlier registration up to date.
     pub fn install() -> Result<(), ServiceError> {
         let exe = std::env::current_exe()?;
-        let manager = manager(ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE)?;
         let info = ServiceInfo {
             name: OsString::from(SERVICE_NAME),
             display_name: OsString::from(SERVICE_DISPLAY),
@@ -191,7 +235,15 @@ mod windows {
         };
         restrict_state_dir()?;
         // Recovery actions need the start right as well as the change right.
-        let service = manager.create_service(&info, ServiceAccess::CHANGE_CONFIG | ServiceAccess::START)?;
+        let access = ServiceAccess::CHANGE_CONFIG | ServiceAccess::START;
+        let service = match registered(access)? {
+            Some(service) => {
+                service.change_config(&info)?;
+                service
+            }
+            None => manager(ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE)?
+                .create_service(&info, access)?,
+        };
         // Edge restarts by exiting, after an update or a rollback.
         let restart = ServiceAction {
             action_type: ServiceActionType::Restart,
@@ -238,28 +290,48 @@ mod windows {
     }
 
     pub fn uninstall() -> Result<(), ServiceError> {
-        let manager = manager(ServiceManagerAccess::CONNECT)?;
-        let service = manager.open_service(
-            SERVICE_NAME,
-            ServiceAccess::STOP | ServiceAccess::DELETE | ServiceAccess::QUERY_STATUS,
-        )?;
-        let _ = service.stop();
-        service.delete()?;
+        let access = ServiceAccess::STOP | ServiceAccess::DELETE | ServiceAccess::QUERY_STATUS;
+        if let Some(service) = registered(access)? {
+            stop_and_wait(&service)?;
+            service.delete()?;
+        }
         println!("Uninstalled.");
         Ok(())
     }
 
     pub fn start() -> Result<(), ServiceError> {
-        let manager = manager(ServiceManagerAccess::CONNECT)?;
-        let service = manager.open_service(SERVICE_NAME, ServiceAccess::START)?;
-        service.start::<&str>(&[])?;
-        Ok(())
+        match installed(ServiceAccess::START)?.start::<&str>(&[]) {
+            Err(e) if !is_os_error(&e, ERROR_SERVICE_ALREADY_RUNNING) => Err(e.into()),
+            _ => Ok(()),
+        }
     }
 
     pub fn stop() -> Result<(), ServiceError> {
-        let manager = manager(ServiceManagerAccess::CONNECT)?;
-        let service = manager.open_service(SERVICE_NAME, ServiceAccess::STOP)?;
+        stop_and_wait(&installed(ServiceAccess::STOP | ServiceAccess::QUERY_STATUS)?)
+    }
+
+    pub fn is_running() -> bool {
+        registered(ServiceAccess::QUERY_STATUS)
+            .ok()
+            .flatten()
+            .and_then(|service| service.query_status().ok())
+            .is_some_and(|status| status.current_state != ServiceState::Stopped)
+    }
+
+    /// Windows only asks a service to stop, and the program can't be replaced
+    /// until it has.
+    fn stop_and_wait(service: &Service) -> Result<(), ServiceError> {
+        if service.query_status()?.current_state == ServiceState::Stopped {
+            return Ok(());
+        }
         service.stop()?;
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while service.query_status()?.current_state != ServiceState::Stopped {
+            if Instant::now() > deadline {
+                return Err(ServiceError::Other("the service didn't stop in time".into()));
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
         Ok(())
     }
 

@@ -293,3 +293,25 @@ async fn config_changes_start_and_stop_workers() {
     assert!(!shared.devices.read().await.contains_key("dev-1"));
     assert!(!shared.statuses.read().await.contains_key("dev-1"));
 }
+
+#[tokio::test]
+async fn a_removed_terminal_does_not_hold_up_the_others() {
+    let cloud = MockCloud::start().await;
+    cloud.state.lock().unwrap().removed_devices.push("a-removed".into());
+    let (_dir, shared) = test_shared(&cloud).await;
+    for device in ["a-removed", "b-gate"] {
+        let event = serde_json::from_value(serde_json::json!({
+            "serial": 1,
+            "occurred_at": "2026-12-17T03:00:00Z",
+            "kind": "access_granted",
+            "source": "poll",
+        }))
+        .unwrap();
+        shared.buffer.insert_event(device, &event).await.unwrap();
+    }
+
+    sync_loop::upload_once(&shared).await;
+
+    assert_eq!(cloud.state.lock().unwrap().event_batches.len(), 1);
+    assert_eq!(shared.buffer.buffered_device_ids().await.unwrap(), vec!["a-removed"]);
+}
